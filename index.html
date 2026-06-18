@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garden Map &amp; Plant Care</title>
+<style>
+  :root{
+    --bg:#f4f1e8; --panel:#ffffff; --ink:#2f3b2f; --muted:#6b7864;
+    --leaf:#6f9b5f; --leaf-d:#4e7a44; --leaf-l:#a7c98f; --stone:#cfc7b3;
+    --accent:#7a9a4e; --shadow:0 2px 10px rgba(60,70,50,.15);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5;
+  }
+  header{
+    text-align:center; padding:28px 16px 8px;
+  }
+  header h1{margin:0 0 4px; font-size:1.7rem; letter-spacing:.3px}
+  header p{margin:0; color:var(--muted); font-size:.95rem}
+  .hint{
+    display:inline-block; margin:10px auto 0; padding:6px 14px; font-size:.82rem;
+    background:#eef3e6; color:var(--leaf-d); border-radius:20px;
+  }
+  .wrap{max-width:1100px; margin:0 auto; padding:18px}
+  .grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:18px;
+  }
+  @media(max-width:760px){ .grid{grid-template-columns:1fr} }
+  .panel{
+    background:var(--panel); border-radius:14px; box-shadow:var(--shadow);
+    padding:16px 14px; display:flex; flex-direction:column;
+  }
+  .panel h2{
+    margin:0 0 2px; font-size:1.05rem; color:var(--leaf-d);
+  }
+  .panel .count{font-size:.78rem; color:var(--muted); margin-bottom:8px}
+  svg{width:100%; height:auto; display:block}
+  .blob{cursor:pointer; transition:transform .12s ease, filter .12s ease;}
+  .blob:hover{filter:brightness(1.06)}
+  .blob:hover .shape{stroke:var(--leaf-d); stroke-width:2.5}
+  .lbl{font-size:11px; fill:var(--ink); pointer-events:none; font-weight:500}
+  .zlbl{fill:#5e7544; font-style:italic}
+  path.zone{cursor:pointer; transition:fill-opacity .12s ease, stroke .12s ease}
+  path.zone:hover{fill-opacity:0.95; stroke:#4e7a44; stroke-width:2.4}
+  .steps-note{
+    grid-column:1/-1; text-align:center; color:var(--muted);
+    font-size:.85rem; padding:4px 0 0;
+  }
+  .steps-bar{
+    grid-column:1/-1; display:flex; align-items:center; justify-content:center;
+    gap:10px; margin:2px 0;
+  }
+  .steps-bar .tread{
+    width:64px; height:14px; background:repeating-linear-gradient(
+      var(--stone), var(--stone) 10px, #bdb49d 10px, #bdb49d 12px);
+    border-radius:3px; box-shadow:var(--shadow);
+  }
+  .steps-bar span{font-size:.8rem; color:var(--muted); letter-spacing:2px}
+  /* modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(40,46,38,.5); display:none;
+    align-items:center; justify-content:center; padding:18px; z-index:50;
+  }
+  .overlay.open{display:flex}
+  .card{
+    background:#fff; border-radius:16px; max-width:420px; width:100%;
+    padding:22px 22px 20px; box-shadow:0 12px 40px rgba(30,40,25,.3);
+    animation:pop .15s ease;
+  }
+  @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+  .card .swatch{
+    width:46px; height:46px; border-radius:50%; margin-bottom:10px;
+    display:flex; align-items:center; justify-content:center; font-size:22px;
+    background:#eef3e6;
+  }
+  .card .photo{
+    display:none; width:100%; height:190px; object-fit:cover;
+    border-radius:12px; margin-bottom:12px; background:#eef3e6;
+  }
+  .card .area{font-size:.74rem; text-transform:uppercase; letter-spacing:1px; color:var(--accent); font-weight:600}
+  .card h3{margin:2px 0 10px; font-size:1.3rem}
+  .card .care-label{font-size:.72rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:4px}
+  .card p.care{margin:0; font-size:1rem}
+  .card button{
+    margin-top:18px; width:100%; padding:11px; border:none; border-radius:10px;
+    background:var(--leaf); color:#fff; font-size:.95rem; cursor:pointer;
+  }
+  .card button:hover{background:var(--leaf-d)}
+  footer{text-align:center; color:var(--muted); font-size:.78rem; padding:24px 16px 36px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌿 Garden Map &amp; Plant Care</h1>
+  <p>Laid out to follow your hand-drawn plan — two meandering borders and the beds either side of the steps. Tap any plant to see how to look after it.</p>
+  <div class="hint">Click a plant shape for its care instructions</div>
+  <div style="margin-top:10px; font-size:.8rem; color:var(--muted)">
+    <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#6f9b5f;vertical-align:middle;margin-right:4px"></span>plant with care notes
+    &nbsp;&nbsp;
+    <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#b98c5a;border:1.5px dashed #8a6438;vertical-align:middle;margin-right:4px"></span>feature shrub/tree (no care notes provided)
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="grid" id="grid">
+    <div class="panel" id="area-left"></div>
+    <div class="panel" id="area-right"></div>
+
+    <div class="steps-bar">
+      <div class="tread"></div><div class="tread"></div><span>STEPS &mdash; beds either side</span><div class="tread"></div><div class="tread"></div>
+    </div>
+
+    <div class="panel" id="area-lsteps" style="grid-column:1/-1"></div>
+    <div class="panel" id="area-rsteps" style="grid-column:1/-1"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card" role="dialog" aria-modal="true">
+    <img id="m-photo" class="photo" alt="">
+    <div class="swatch">🌱</div>
+    <div class="area" id="m-area"></div>
+    <h3 id="m-name"></h3>
+    <div class="care-label">Care instructions</div>
+    <p class="care" id="m-care"></p>
+    <button id="m-close">Close</button>
+  </div>
+</div>
+
+<footer>Garden care reference · click any plant to view its instructions</footer>
+
+<script>
+const PLANTS = {
+  "Left-hand border": [
+    ["Buxus (Box)","No care instructions were provided for this plant in your notes.","extra"],
+    ["Apple","No care instructions were provided for this plant in your notes.","extra"],
+    ["Vinca Minor 'Bowles Variety'","Remove any brown or dying leaves as needed."],
+    ["Pachysandra 'Terminalis'","Just let it grow and cover the border."],
+    ["Fuchsia 'Tom Thumb'","Cut down to a strong shoot in spring."],
+    ["Abelia 'Grandiflora'","Light prune in spring to keep its shape."],
+    ["Hebe 'Rakaiensis'","Light prune after flowering."],
+    ["Hibiscus Syriacus","Light prune back to new shoots in spring."],
+    ["Leucanthemum 'T E Killin'","Deadhead regularly; cut down to base in autumn."],
+    ["Nepeta 'Summer Magic'","Deadhead through summer. Cut back to base in autumn."],
+    ["Nandina Domestica 'Multibrins'","Nothing needed at this stage."],
+    ["Fatsia 'Spider's Web'","Remove old leaves as they turn brown."],
+    ["Geranium 'Dreamland'","Deadhead regularly to encourage new blooms. Remove old leaves in spring."],
+    ["Acer","No care instructions were provided for this plant in your notes.","extra"],
+    ["Vinca Minor 'Bowles Variety'","Remove any brown or dying leaves as needed."],
+    ["Dryopteris 'Barnesii' (Ferns)","Cut down the foliage as it dies back in autumn."],
+    ["Epimedium Rubrum","Remove any brown or dying leaves as needed."],
+    ["Pachysandra 'Terminalis'","Just let it grow and cover the border."],
+    ["Leyland Cypress","No care instructions were provided for this plant in your notes.","extra"]
+  ],
+  "Right-hand border": [
+    ["Brunnera 'Jack Frost'","Remove all dead foliage when the plant dies down in winter."],
+    ["Geranium 'Spessart'","Tidy up old leaves before new ones emerge in spring."],
+    ["Astrantia Major 'Buckland'","Deadhead when flowers fade — it will flower again. Cut down in autumn."],
+    ["Crocosmia","Deadhead after flowering. Cut down in autumn."],
+    ["Geranium 'Roxanne'","Cut back to base when the plant dies back."],
+    ["Heuchera 'Marmalade'","Remove old flowers as they fade."],
+    ["Viburnum Opulus 'Roseum'","No pruning required at the moment."],
+    ["Anemone Japonica","Remove old flowers. Cut down in autumn."],
+    ["Lemon Balm","Cut down to base in autumn."],
+    ["Potentilla 'Primrose Beauty'","No pruning required at the moment."],
+    ["Sedum 'Autumn Joy'","Cut down in autumn."],
+    ["Helenium 'Salsa'","Remove old flowers. Cut down in autumn."],
+    ["Gaura 'Passionate Blush'","Cut down in spring when new shoots appear."],
+    ["Salvia 'Hot Lips'","Cut down to strong shoots in spring."],
+    ["Rhododendron 'Red Jack'","After flowering, remove the old flower heads."],
+    ["Achillea 'Coronation Gold'","Deadhead through summer. Cut down in autumn."],
+    ["Digitalis 'Excelsior Hybrids'","Remove the flower spike after flowering."],
+    ["Tiarella 'Pink Skyrocket'","Remove old flower spikes."],
+    ["Fuchsia 'Versicolor'","Cut back to strong shoots in spring."],
+    ["Hydrangea 'Annabelle'","Cut back to strong shoots in spring. Remove old flowerheads."],
+    ["Scabiosa 'Pink Mist'","Remove old flowers as they fade to encourage new blooms."],
+    ["Cotoneaster","No care instructions were provided for this plant in your notes.","extra"],
+    ["Syringa (Lilac)","No care instructions were provided for this plant in your notes.","extra"],
+    ["Philadelphus","No care instructions were provided for this plant in your notes.","extra"],
+    ["Acer","No care instructions were provided for this plant in your notes.","extra"],
+    ["Rose","No care instructions were provided for this plant in your notes.","extra"]
+  ],
+  "Left side of steps": [
+    ["Climbing Rose","No care instructions were provided for this plant in your notes.","extra","climber"],
+    ["Iris 'Jane Phillips'","Remove old flower spikes. Remove old foliage as it dies down in autumn.","","ellipse"],
+    ["Agapanthus 'Jacaranda'","Remove old flower spikes. Remove old foliage as it turns yellow in autumn.","","ellipse"],
+    ["Lavender 'Hidcote'","No care instructions were provided for this plant in your notes.","extra","ellipse"],
+    ["Penstemon 'Hidcote Pink'","Deadhead throughout the season. Cut down to strong shoots in spring.","","ellipse"],
+    ["Spiraea 'Anthony Waterer'","Remove old flowers; cut down by half in spring to promote new growth.","","ellipse"],
+    ["Echinacea 'Pow Wow Wild Berry'","Deadhead during the growing season. Cut to the base in autumn.","","ellipse"],
+    ["Salvia 'Caradonna Pink'","Deadhead throughout the growing season. Cut down to base in autumn.","","ellipse"],
+    ["Pittosporum 'Golf Ball'","Clip to keep its shape once a year in early summer.","","golfball"]
+  ],
+  "Right side of steps": [
+    ["Pittosporum 'Golf Ball'","Clip to keep its shape once a year in early summer.","","golfball"],
+    ["Lavender 'Hidcote'","No care instructions were provided for this plant in your notes.","extra","ellipse"],
+    ["Rudbeckia 'Goldsturm'","Deadhead as needed. Cut to base in autumn.","","ellipse"],
+    ["Salvia 'Caradonna Pink'","Deadhead throughout the growing season. Cut down to base in autumn.","","ellipse"],
+    ["Sedum 'Autumn Joy'","Remove old flowers. Cut to base in autumn.","","ellipse"],
+    ["Geum 'Totally Tangerine'","Remove old flowers as they fade. Cut down to base in autumn.","","ellipse"],
+    ["Geranium 'Rozanne'","Cut back to base in autumn.","","ellipse"],
+    ["Spiraea 'Anthony Waterer'","Remove old flowers; cut down by half in spring to promote new growth.","","ellipse"],
+    ["Aster Frikartii 'Monch'","Remove old flowers. Cut down to base in autumn.","","ellipse"],
+    ["Penstemon 'Hidcote Pink'","Deadhead throughout the season. Cut down to strong shoots in spring.","","ellipse"],
+    ["Rose","No care instructions were provided for this plant in your notes.","extra","ellipse"]
+  ]
+};
+
+const GREENS = ["#7fae63","#6f9b5f","#88b06a","#5e8a4f","#9cbf7a","#6aa56e","#82ab59","#74a466"];
+
+// Shapes traced from the close-up sketch of the two step beds.
+// Each entry's index matches the plant order in PLANTS above.
+// k: 'e' ellipse/circle, 'climber' tall bar, 'golf' Pittosporum box hanging below.
+const STEP_LAYOUT = {
+  "Left side of steps": { vbW:500, vbH:300, bed:[10,40,480,160], shapes:[
+    {k:'climber', x:34,  y:120, w:20, h:144},  // Climbing Rose (far end bar)
+    {k:'e', x:120, y:158, rx:50, ry:28},       // Iris (big oval, lower)
+    {k:'e', x:248, y:160, rx:52, ry:28},       // Agapanthus (big oval, lower)
+    {k:'e', x:108, y:90,  rx:40, ry:24},       // Lavender (oval, upper)
+    {k:'e', x:208, y:90,  rx:17, ry:17},       // Penstemon (small round)
+    {k:'e', x:300, y:90,  rx:42, ry:26},       // Spiraea (oval, upper)
+    {k:'e', x:374, y:122, rx:30, ry:22},       // Echinacea (oval, mid)
+    {k:'e', x:438, y:124, rx:26, ry:52},       // Salvia Caradonna (tall oval)
+    {k:'golf', x:454}                          // Pittosporum 'Golf Ball'
+  ]},
+  "Right side of steps": { vbW:480, vbH:300, bed:[10,40,460,160], shapes:[
+    {k:'golf', x:58},                          // Pittosporum 'Golf Ball' (by steps)
+    {k:'e', x:80,  y:94,  rx:18, ry:31},       // Lavender (tall oval, upper)
+    {k:'e', x:142, y:160, rx:46, ry:28},       // Rudbeckia (big oval, lower)
+    {k:'e', x:170, y:94,  rx:40, ry:27},       // Salvia Caradonna (oval, upper)
+    {k:'e', x:246, y:160, rx:40, ry:26},       // Sedum (oval, lower)
+    {k:'e', x:276, y:96,  rx:16, ry:16},       // Geum (small round, upper)
+    {k:'e', x:304, y:162, rx:18, ry:18},       // Geranium Rozanne (round, lower)
+    {k:'e', x:340, y:98,  rx:18, ry:30},       // Spiraea (tall oval, upper)
+    {k:'e', x:352, y:163, rx:16, ry:16},       // Aster (small round, lower)
+    {k:'e', x:386, y:96,  rx:20, ry:32},       // Penstemon (tall oval, upper)
+    {k:'e', x:432, y:128, rx:33, ry:33}        // Rose (big round, far end)
+  ]}
+};
+function shortName(n){
+  // first word + quoted cultivar initials if long
+  let m = n.match(/'([^']+)'/);
+  let genus = n.split(/[ ']/)[0];
+  return m ? genus : n.split(" ").slice(0,2).join(" ");
+}
+
+// Build the list of filenames to try for a plant's photo (in the photos/ folder).
+// Tolerant of naming: tries a tidy slug AND the exact plant name, several extensions.
+function photoSlug(s){
+  return s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+function photoCandidates(name){
+  const exts=['jpg','jpeg','png','webp','JPG','JPEG','PNG'];
+  const bases=[photoSlug(name), name, name.replace(/[’']/g,'')];
+  const seen={}, out=[];
+  bases.forEach(b=>exts.forEach(e=>{ const u='photos/'+encodeURIComponent(b)+'.'+e; if(!seen[u]){seen[u]=1; out.push(u);} }));
+  return out;
+}
+function setPhoto(name){
+  const img=document.getElementById('m-photo');
+  const sw=document.querySelector('.card .swatch');
+  const cands=photoCandidates(name);
+  let idx=0;
+  img.onload=()=>{ img.style.display='block'; sw.style.display='none'; };
+  img.onerror=()=>{ idx++; if(idx<cands.length){ img.src=cands[idx]; } else { img.removeAttribute('src'); img.style.display='none'; sw.style.display='flex'; } };
+  img.style.display='none'; sw.style.display='flex'; img.alt=name;
+  img.src=cands[0];
+}
+function openModal(area,name,care,color,isExtra){
+  document.getElementById('m-area').textContent = isExtra ? area+" · feature shrub/tree" : area;
+  document.getElementById('m-name').textContent = name;
+  document.getElementById('m-care').textContent = care;
+  const sw=document.querySelector('.card .swatch');
+  sw.style.background = color+"33";
+  sw.textContent = isExtra ? "🌳" : "🌱";
+  setPhoto(name);
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('open'); }
+document.getElementById('m-close').onclick = closeModal;
+document.getElementById('overlay').onclick = e=>{ if(e.target.id==='overlay') closeModal(); };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+function blobSVG(area,i,p,x,y,rx,ry,labelSide){
+  const isExtra=p[2]==='extra';
+  const c=isExtra?'#b98c5a':GREENS[i%GREENS.length];
+  const dash=isExtra?' stroke-dasharray="4 3"':'';
+  let lx,anchor;
+  if(labelSide==='left'){ lx=x-rx-7; anchor='end'; }
+  else if(labelSide==='right'){ lx=x+rx+7; anchor='start'; }
+  else { lx=x; anchor='middle'; }
+  return `<g class="blob" tabindex="0" data-area="${area}" data-i="${i}">
+      <ellipse class="shape" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${rx}" ry="${ry}" fill="${c}" stroke="#ffffff" stroke-width="2"${dash}/>
+      <text class="lbl" x="${lx.toFixed(0)}" y="${(y+4).toFixed(0)}" text-anchor="${anchor}">${shortName(p[0])}</text>
+    </g>`;
+}
+
+// Renders a tall, meandering border BED (ribbon) faithful to the hand-drawn plan
+function renderBorder(elId, area, opts){
+  const data = PLANTS[area];
+  const twoCol = opts.twoCol, edge = opts.edge;
+  const W = 400, top = 50, gap = twoCol ? 46 : 66;
+  const H = top*2 + (data.length-1)*gap;
+  const cx = W/2, A = 42, waves = 1.8;
+  const cxAt = y => cx + A*Math.sin(((y-top)/(H-2*top||1))*Math.PI*waves);
+  // build the meandering bed ribbon
+  let bp=[];
+  for(let y=top-26;y<=H-top+26;y+=14){ bp.push(cxAt(y).toFixed(1)+' '+y.toFixed(1)); }
+  const ribbon='M '+bp.join(' L ');
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<path d="${ribbon}" fill="none" stroke="#e3dcc8" stroke-width="156" stroke-linecap="round" stroke-linejoin="round"/>`;
+  svg += `<path d="${ribbon}" fill="none" stroke="#efeadd" stroke-width="120" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // straight outer edge of the border (left or right side, as in the sketch)
+  const ex = edge==='left' ? 16 : W-16;
+  svg += `<line x1="${ex}" y1="${top-26}" x2="${ex}" y2="${H-top+26}" stroke="#cdc4ad" stroke-width="3"/>`;
+  data.forEach((p,i)=>{
+    const y = top + i*gap;
+    const off = twoCol ? (i%2? 30 : -30) : (i%2? 20 : -20);
+    const x = cxAt(y) + off;
+    const rx = twoCol?21:25, ry = twoCol?17:20;
+    svg += blobSVG(area,i,p,x,y,rx,ry, off<0?'left':'right');
+  });
+  svg += `</svg>`;
+  document.getElementById(elId).innerHTML =
+    `<h2>${area}</h2><div class="count">${data.length} plants</div>`+svg;
+}
+
+// Renders a step-side BED using shapes traced from the close-up sketch, so each
+// plant's size and orientation (big ovals, tall ovals, small rounds, the climbing
+// rose bar and the hanging Pittosporum box) matches the drawing.
+function renderStepBed(elId, area){
+  const data = PLANTS[area];
+  const L = STEP_LAYOUT[area];
+  const [bx,by,bw,bh] = L.bed;
+  const bedBottom = by+bh, bedMid = by+bh/2;
+  let svg = `<svg viewBox="0 0 ${L.vbW} ${L.vbH}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="9" fill="#efeadd" stroke="#d6cdb6" stroke-width="3"/>`;
+  data.forEach((p,i)=>{
+    const s = L.shapes[i];
+    const isExtra = p[2]==='extra';
+    const col = isExtra ? '#b98c5a' : GREENS[i%GREENS.length];
+    const dash = isExtra ? ' stroke-dasharray="4 3"' : '';
+    let shape, lx=s.x, ly;
+    if(s.k==='climber'){
+      shape = `<rect class="shape" x="${(s.x-s.w/2).toFixed(0)}" y="${(s.y-s.h/2).toFixed(0)}" width="${s.w}" height="${s.h}" rx="6" fill="${col}" stroke="#ffffff" stroke-width="2"${dash}/>`;
+      ly = bedBottom+18;
+    } else if(s.k==='golf'){
+      const sq=34, top=bedBottom, cc=top+2+sq/2;
+      shape = `<line x1="${s.x-12}" y1="${top}" x2="${s.x-12}" y2="${top+sq}" stroke="#d6cdb6" stroke-width="2"/>`
+            + `<line x1="${s.x+12}" y1="${top}" x2="${s.x+12}" y2="${top+sq}" stroke="#d6cdb6" stroke-width="2"/>`
+            + `<rect x="${s.x-16}" y="${top+2}" width="32" height="${sq}" rx="3" fill="#f3f0e6" stroke="#d6cdb6" stroke-width="2"/>`
+            + `<circle class="shape" cx="${s.x}" cy="${cc.toFixed(0)}" r="13" fill="${col}" stroke="#ffffff" stroke-width="2"${dash}/>`;
+      ly = top+sq+20;
+    } else {
+      shape = `<ellipse class="shape" cx="${s.x}" cy="${s.y}" rx="${s.rx}" ry="${s.ry}" fill="${col}" stroke="#ffffff" stroke-width="2"${dash}/>`;
+      ly = (s.y < bedMid) ? by-9 : bedBottom+18;
+    }
+    svg += `<g class="blob" tabindex="0" data-area="${area}" data-i="${i}">${shape}`
+         + `<text class="lbl" x="${lx.toFixed(0)}" y="${ly.toFixed(0)}" text-anchor="middle">${shortName(p[0])}</text></g>`;
+  });
+  svg += `</svg>`;
+  document.getElementById(elId).innerHTML =
+    `<h2>${area}</h2><div class="count">${data.length} plants</div>`+svg;
+}
+
+// ---- Left-hand border: traced from the close-up, with clickable plant shapes
+//      AND clickable ground-cover zones (the fanned arcs at the bottom). ----
+function renderLeftBorder(elId, area){
+  const data = PLANTS[area];
+  const W = 520, H = 968;
+  const DEG = Math.PI/180;
+  // two fans of nested ground-cover zones: one at the bottom corner, one at the top
+  const FAN = { bottom:{cx:130,cy:906,a0:95,a1:8}, top:{cx:130,cy:66,a0:-92,a1:-18} };
+  const ring = (f,r,a0,a1)=>{ const pts=[]; for(let k=0;k<=24;k++){ const a=(a0+(a1-a0)*k/24)*DEG; pts.push(`${(f.cx+r*Math.cos(a)).toFixed(1)} ${(f.cy-r*Math.sin(a)).toFixed(1)}`);} return pts; };
+  const bandPath = (r0,r1,fanName)=>{ const f=FAN[fanName||'bottom']; return 'M '+ring(f,r1,f.a0,f.a1).concat(ring(f,r0,f.a1,f.a0)).join(' L ')+' Z'; };
+  const smooth = pts=>{
+    let d=`M ${pts[0][0]} ${pts[0][1]}`;
+    for(let i=0;i<pts.length-1;i++){
+      const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+      d+=` C ${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0]} ${p2[1]}`;
+    }
+    return d;
+  };
+  // wavy inner (right) edge of the border, top -> bottom point
+  const rightPts = [[235,72],[212,150],[214,235],[233,305],[206,366],[202,420],
+    [213,460],[196,516],[238,572],[286,650],[300,712],[280,802],[210,872],[150,900],[130,906]];
+  const bed = `M 130 70 L `+smooth(rightPts).slice(2)+` Z`;
+
+  // per-plant geometry, parallel to PLANTS[area]
+  const LL = [
+    {t:'shape',cx:178,cy:96,rx:13,ry:13,side:'L',lx:120,ly:86,fx:166,fy:92},
+    {t:'shape',cx:186,cy:150,rx:16,ry:16,side:'L',lx:116,ly:151,fx:171,fy:150},
+    {t:'band',fan:'top',r0:8,r1:80,side:'R',lx:372,ly:112,tx:170,ty:118},        // Vinca (top zone)
+    {t:'band',fan:'top',r0:80,r1:210,side:'R',lx:372,ly:228,tx:196,ty:236},      // Pachysandra (top zone)
+    {t:'shape',cx:202,cy:305,rx:26,ry:26,side:'R',lx:372,ly:288,fx:226,fy:300},  // Fuchsia
+    {t:'shape',cx:174,cy:366,rx:13,ry:21,side:'R',lx:372,ly:350,fx:186,fy:362},  // Abelia
+    {t:'shape',cx:177,cy:408,rx:12,ry:17,side:'R',lx:372,ly:394,fx:188,fy:405},  // Hebe
+    {t:'shape',cx:184,cy:457,rx:18,ry:27,side:'R',lx:372,ly:442,fx:201,fy:453},  // Hibiscus
+    {t:'shape',cx:174,cy:512,rx:15,ry:15,side:'R',lx:372,ly:500,fx:188,fy:510},  // Leucanthemum
+    {t:'shape',cx:160,cy:570,rx:27,ry:27,side:'L',lx:114,ly:552,fx:138,fy:562},  // Nepeta
+    {t:'shape',cx:214,cy:602,rx:19,ry:19,side:'R',lx:392,ly:590,fx:214,fy:602},  // Nandina (circle)
+    {t:'shape',cx:150,cy:642,rx:24,ry:24,side:'L',lx:112,ly:624,fx:130,fy:636},  // Fatsia
+    {t:'band',r0:235,r1:330,side:'R',lx:392,ly:672,tx:215,ty:650},               // Geranium Dreamland
+    {t:'shape',cx:150,cy:748,rx:22,ry:22,side:'L',lx:110,ly:734,fx:130,fy:744},  // Acer
+    {t:'band',r0:160,r1:235,side:'R',lx:392,ly:792,tx:210,ty:740},               // Vinca lower
+    {t:'band',r0:58,r1:98,side:'L',lx:108,ly:930,tx:180,ty:852},                 // Dryopteris (zone)
+    {t:'band',r0:98,r1:160,side:'R',lx:392,ly:902,tx:190,ty:812},                // Epimedium
+    {t:'band',r0:8,r1:58,side:'C',lx:250,ly:958,tx:160,ty:878},                  // Pachysandra bottom
+    {t:'shape',cx:166,cy:892,rx:20,ry:20,side:'L',lx:108,ly:888,fx:148,fy:890}   // Leyland Cypress
+  ];
+  const ZTINT = ["#cfe0bf","#bcd6a8","#d6e4c8","#c6dcb2","#dbe8cf","#cadcb6"];
+  const zanchor = s=> s.side==='L'?'end':(s.side==='C'?'middle':'start');
+  const ellPath = s=>`M ${s.cx-s.rx} ${s.cy} a ${s.rx} ${s.ry} 0 1 0 ${s.rx*2} 0 a ${s.rx} ${s.ry} 0 1 0 ${-s.rx*2} 0 Z`;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<defs><clipPath id="bedclip-${elId}"><path d="${bed}"/></clipPath></defs>`;
+  svg += `<path d="${bed}" fill="#efeadd" stroke="none"/>`;
+  // ground-cover zones: clickable shapes, CLIPPED to the bed so they can't spill out
+  let z=0;
+  svg += `<g clip-path="url(#bedclip-${elId})">`;
+  data.forEach((p,i)=>{
+    const s=LL[i]; if(s.t!=='band'&&s.t!=='blob') return;
+    const tint=ZTINT[z++%ZTINT.length];
+    const d = s.t==='band' ? bandPath(s.r0,s.r1,s.fan) : ellPath(s);
+    svg += `<path class="blob zone" tabindex="0" data-area="${area}" data-i="${i}" d="${d}" fill="${tint}" fill-opacity="0.75" stroke="#7e9760" stroke-width="1.4" stroke-dasharray="5 3"/>`;
+  });
+  svg += `</g>`;
+  // border outline on top
+  svg += `<path d="${bed}" fill="none" stroke="#b9ad8f" stroke-width="2.5"/>`;
+  // zone labels + leaders (NOT clipped, so they read outside the bed)
+  data.forEach((p,i)=>{
+    const s=LL[i]; if(s.t!=='band'&&s.t!=='blob') return;
+    const tgt = s.t==='band' ? [s.tx,s.ty] : [s.cx,s.cy];
+    svg += `<g pointer-events="none">`+leader(s,tgt[0],tgt[1])
+        + `<text class="lbl zlbl" x="${s.lx}" y="${s.ly}" text-anchor="${zanchor(s)}">${shortName(p[0])}</text></g>`;
+  });
+  // discrete plant shapes (on top of zones)
+  data.forEach((p,i)=>{
+    const s=LL[i]; if(s.t!=='shape') return;
+    svg += shapeG(area,i,p,s);
+  });
+  svg += `</svg>`;
+  document.getElementById(elId).innerHTML =
+    `<h2>${area}</h2><div class="count">${data.length} plants &amp; zones &middot; italic = ground-cover zone; some plants repeat as labelled</div>`+svg;
+
+  function leader(s,fx,fy){
+    const ex = s.side==='L'? s.lx+2 : (s.side==='C'? s.lx : s.lx-2);
+    return `<line x1="${ex}" y1="${s.ly-4}" x2="${fx.toFixed(0)}" y2="${fy.toFixed(0)}" stroke="#b3b0a4" stroke-width="1"/>`;
+  }
+  function shapeG(area,i,p,s){
+    const isExtra=p[2]==='extra';
+    const col=isExtra?'#b98c5a':GREENS[i%GREENS.length];
+    const dash=isExtra?' stroke-dasharray="4 3"':'';
+    const anchor = s.side==='L'?'end':'start';
+    return `<g class="blob" tabindex="0" data-area="${area}" data-i="${i}">`
+      + leader(s,s.fx,s.fy)
+      + `<ellipse class="shape" cx="${s.cx}" cy="${s.cy}" rx="${s.rx}" ry="${s.ry}" fill="${col}" stroke="#ffffff" stroke-width="2"${dash}/>`
+      + `<text class="lbl" x="${s.lx}" y="${s.ly}" text-anchor="${anchor}">${shortName(p[0])}</text></g>`;
+  }
+}
+
+renderLeftBorder('area-left',"Left-hand border");
+renderBorder('area-right',"Right-hand border",{twoCol:true,edge:'right'});
+renderStepBed('area-lsteps',"Left side of steps");
+renderStepBed('area-rsteps',"Right side of steps");
+
+// wire up clicks
+document.querySelectorAll('.blob').forEach(g=>{
+  const handler=()=>{
+    const area=g.dataset.area, i=+g.dataset.i;
+    const [name,care,flag]=PLANTS[area][i];
+    const c=flag==='extra'?'#b98c5a':GREENS[i%GREENS.length];
+    openModal(area,name,care,c,flag==='extra');
+  };
+  g.addEventListener('click',handler);
+  g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();handler();} });
+});
+</script>
+</body>
+</html>

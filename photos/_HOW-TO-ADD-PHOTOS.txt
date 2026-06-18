@@ -1,0 +1,65 @@
+GARDEN MAP — PLANT PHOTOS
+=========================
+
+Save a photo for any plant into this 'photos' folder using the filename shown
+below (a .jpg, .jpeg, .png or .webp). When the popup opens it will show the
+photo automatically; plants without a photo keep the leaf icon.
+
+Tip: the page also accepts the exact plant name as the filename, but the tidy
+name below is the most reliable.
+
+  Abelia 'Grandiflora'               ->  abelia-grandiflora.jpg
+  Acer                               ->  acer.jpg
+  Achillea 'Coronation Gold'         ->  achillea-coronation-gold.jpg
+  Agapanthus 'Jacaranda'             ->  agapanthus-jacaranda.jpg
+  Anemone Japonica                   ->  anemone-japonica.jpg
+  Apple                              ->  apple.jpg
+  Aster Frikartii 'Monch'            ->  aster-frikartii-monch.jpg
+  Astrantia Major 'Buckland'         ->  astrantia-major-buckland.jpg
+  Brunnera 'Jack Frost'              ->  brunnera-jack-frost.jpg
+  Buxus (Box)                        ->  buxus-box.jpg
+  Climbing Rose                      ->  climbing-rose.jpg
+  Cotoneaster                        ->  cotoneaster.jpg
+  Crocosmia                          ->  crocosmia.jpg
+  Digitalis 'Excelsior Hybrids'      ->  digitalis-excelsior-hybrids.jpg
+  Dryopteris 'Barnesii' (Ferns)      ->  dryopteris-barnesii-ferns.jpg
+  Echinacea 'Pow Wow Wild Berry'     ->  echinacea-pow-wow-wild-berry.jpg
+  Epimedium Rubrum                   ->  epimedium-rubrum.jpg
+  Fatsia 'Spider's Web'              ->  fatsia-spiders-web.jpg
+  Fuchsia 'Tom Thumb'                ->  fuchsia-tom-thumb.jpg
+  Fuchsia 'Versicolor'               ->  fuchsia-versicolor.jpg
+  Gaura 'Passionate Blush'           ->  gaura-passionate-blush.jpg
+  Geranium 'Dreamland'               ->  geranium-dreamland.jpg
+  Geranium 'Roxanne'                 ->  geranium-roxanne.jpg
+  Geranium 'Rozanne'                 ->  geranium-rozanne.jpg
+  Geranium 'Spessart'                ->  geranium-spessart.jpg
+  Geum 'Totally Tangerine'           ->  geum-totally-tangerine.jpg
+  Hebe 'Rakaiensis'                  ->  hebe-rakaiensis.jpg
+  Helenium 'Salsa'                   ->  helenium-salsa.jpg
+  Heuchera 'Marmalade'               ->  heuchera-marmalade.jpg
+  Hibiscus Syriacus                  ->  hibiscus-syriacus.jpg
+  Hydrangea 'Annabelle'              ->  hydrangea-annabelle.jpg
+  Iris 'Jane Phillips'               ->  iris-jane-phillips.jpg
+  Lavender 'Hidcote'                 ->  lavender-hidcote.jpg
+  Lemon Balm                         ->  lemon-balm.jpg
+  Leucanthemum 'T E Killin'          ->  leucanthemum-t-e-killin.jpg
+  Leyland Cypress                    ->  leyland-cypress.jpg
+  Nandina Domestica 'Multibrins'     ->  nandina-domestica-multibrins.jpg
+  Nepeta 'Summer Magic'              ->  nepeta-summer-magic.jpg
+  Pachysandra 'Terminalis'           ->  pachysandra-terminalis.jpg
+  Penstemon 'Hidcote Pink'           ->  penstemon-hidcote-pink.jpg
+  Philadelphus                       ->  philadelphus.jpg
+  Pittosporum 'Golf Ball'            ->  pittosporum-golf-ball.jpg
+  Potentilla 'Primrose Beauty'       ->  potentilla-primrose-beauty.jpg
+  Rhododendron 'Red Jack'            ->  rhododendron-red-jack.jpg
+  Rose                               ->  rose.jpg
+  Rudbeckia 'Goldsturm'              ->  rudbeckia-goldsturm.jpg
+  Salvia 'Caradonna Pink'            ->  salvia-caradonna-pink.jpg
+  Salvia 'Hot Lips'                  ->  salvia-hot-lips.jpg
+  Scabiosa 'Pink Mist'               ->  scabiosa-pink-mist.jpg
+  Sedum 'Autumn Joy'                 ->  sedum-autumn-joy.jpg
+  Spiraea 'Anthony Waterer'          ->  spiraea-anthony-waterer.jpg
+  Syringa (Lilac)                    ->  syringa-lilac.jpg
+  Tiarella 'Pink Skyrocket'          ->  tiarella-pink-skyrocket.jpg
+  Viburnum Opulus 'Roseum'           ->  viburnum-opulus-roseum.jpg
+  Vinca Minor 'Bowles Variety'       ->  vinca-minor-bowles-variety.jpg
